@@ -13,7 +13,9 @@ import {
   User,
   Clock,
   Car,
-  AlertCircle
+  AlertCircle,
+  Printer,
+  Package
 } from 'lucide-react';
 import BarcodeScannerInput from '../components/pos/BarcodeScannerInput';
 import PaymentModal from '../components/pos/PaymentModal';
@@ -38,6 +40,10 @@ export const POSBilling = () => {
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
   const [completedInvoice, setCompletedInvoice] = useState(null);
+
+  const [printerType, setPrinterType] = useState(() => {
+    return localStorage.getItem('pos_printer_type') || 'thermal-80mm';
+  });
 
   const [showroomConfig, setShowroomConfig] = useState({});
 
@@ -184,6 +190,12 @@ export const POSBilling = () => {
         </div>
 
         <div className="flex items-center gap-3 sm:gap-6 text-xs">
+          {/* Default Print Machine Indicator */}
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-slate-300">
+            <Printer className="w-3.5 h-3.5 text-blue-400" />
+            <span>Bill Printer: <strong className="text-white">80mm Machine Roll</strong></span>
+          </div>
+
           <div className="flex items-center gap-1.5 text-slate-300">
             <User className="w-4 h-4 text-slate-400" />
             <span>Cashier: <strong className="text-white">{user?.name}</strong></span>
@@ -245,14 +257,29 @@ export const POSBilling = () => {
                   {cart.map((item, idx) => (
                     <tr key={idx} className="hover:bg-slate-900/60 transition-colors">
                       <td className="py-3 px-3 text-slate-500 font-mono">{idx + 1}</td>
-                      <td className="py-3 px-3">
-                        <div className="font-bold text-white text-xs">{item.product_name}</div>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="font-mono text-[10px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
-                            {item.barcode}
-                          </span>
-                          {item.size && <span className="text-[10px] text-slate-400">Size: {item.size}</span>}
-                          {item.color && <span className="text-[10px] text-slate-400">Color: {item.color}</span>}
+                      <td className="py-2.5 px-3">
+                        <div className="flex items-center gap-2.5">
+                          {item.image_url ? (
+                            <img
+                              src={item.image_url}
+                              alt={item.product_name}
+                              className="w-10 h-10 rounded-lg object-cover border border-slate-700 bg-slate-900 flex-shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center flex-shrink-0 text-slate-500">
+                              <Package className="w-5 h-5 text-slate-600" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-bold text-white text-xs truncate">{item.product_name}</div>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="font-mono text-[10px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
+                                {item.barcode}
+                              </span>
+                              {item.size && <span className="text-[10px] text-slate-400">Size: {item.size}</span>}
+                              {item.color && <span className="text-[10px] text-slate-400">Color: {item.color}</span>}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-3 px-3 font-mono text-slate-400">{item.sku}</td>

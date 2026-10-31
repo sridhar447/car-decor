@@ -14,6 +14,9 @@ export const InvoiceReceiptModal = ({
   const barcodeRef = useRef(null);
   const receiptRef = useRef(null);
 
+  // Default billing size: Standard 80mm Thermal Printer Machine Roll
+  const printerType = 'thermal-80mm';
+
   useEffect(() => {
     if (isOpen && invoiceData?.invoice_number && barcodeRef.current) {
       try {
@@ -30,6 +33,12 @@ export const InvoiceReceiptModal = ({
       } catch (e) {
         console.error('Barcode render error:', e);
       }
+
+      // Automatically print on printer machine bill size without asking
+      const timer = setTimeout(() => {
+        window.print();
+      }, 350);
+      return () => clearTimeout(timer);
     }
   }, [isOpen, invoiceData]);
 
@@ -67,14 +76,14 @@ export const InvoiceReceiptModal = ({
       onClose={onClose}
       title="Sale Invoice & Receipt"
       subtitle={`Invoice #${invoiceData.invoice_number}`}
-      maxWidth="max-w-2xl"
+      maxWidth="max-w-xl"
     >
-      <div className="space-y-6">
-        {/* Printable Receipt Container (Black and White for crisp thermal/A4 print) */}
+      <div className="space-y-4">
+        {/* Printable Receipt Container (Black and White for crisp thermal printer machine print) */}
         <div
           ref={receiptRef}
           id="printable-receipt"
-          className="bg-white text-black p-6 rounded-2xl shadow-xl border border-slate-200 font-sans text-xs space-y-4"
+          className={`bg-white text-black p-6 rounded-2xl shadow-xl border border-slate-200 font-sans text-xs space-y-4 print-${printerType}`}
         >
           {/* Receipt Header */}
           <div className="text-center pb-3 border-b border-dashed border-slate-300 space-y-1">
@@ -177,14 +186,19 @@ export const InvoiceReceiptModal = ({
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onNewSale}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold active:scale-95 transition-all"
-          >
-            <Plus className="w-4 h-4 text-blue-400" />
-            <span>New Sale (F2)</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onNewSale}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold active:scale-95 transition-all"
+            >
+              <Plus className="w-4 h-4 text-blue-400" />
+              <span>New Sale (F2)</span>
+            </button>
+            <span className="hidden sm:inline text-[11px] text-slate-400 font-mono bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg">
+              Size: 80mm Machine Roll
+            </span>
+          </div>
 
           <div className="flex items-center gap-2.5">
             <button

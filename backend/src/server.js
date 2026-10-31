@@ -66,9 +66,18 @@ const startServer = async () => {
     console.log('⏳ Checking and initializing MySQL Database...');
     await initializeDatabase();
     
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`🚀 Showroom ERP Server running on http://localhost:${PORT}`);
       console.log(`📋 API Health: http://localhost:${PORT}/api/health`);
+    });
+
+    server.on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        console.error(`❌ Port ${PORT} is already in use by another running instance.`);
+      } else {
+        console.error('❌ Server startup error:', err.message);
+      }
+      process.exit(1);
     });
   } catch (error) {
     console.error('❌ Failed to start server:', error.message);

@@ -25,6 +25,7 @@ export const scanBarcode = async (req, res, next) => {
               u.purchase_price, u.selling_price as unit_selling_price,
               p.name as product_name, p.size, p.color, p.selling_price as default_selling_price,
               p.tax_percent, p.discount_percent, p.status as product_status,
+              p.image_url,
               l.name as location_name, l.code as location_code
        FROM product_units u
        JOIN products p ON u.product_id = p.id
@@ -106,6 +107,7 @@ export const scanBarcode = async (req, res, next) => {
         product_id: unit.product_id,
         product_name: unit.product_name,
         sku: unit.sku,
+        image_url: unit.image_url || null,
         size: unit.size,
         color: unit.color,
         price,
@@ -136,7 +138,7 @@ export const searchShowroomProducts = async (req, res, next) => {
     const items = await query(
       `SELECT u.id as unit_id, u.barcode, u.sku, u.selling_price,
               p.id as product_id, p.name as product_name, p.size, p.color,
-              p.tax_percent, p.discount_percent, u.purchase_price
+              p.tax_percent, p.discount_percent, p.image_url, u.purchase_price
        FROM product_units u
        JOIN products p ON u.product_id = p.id
        WHERE u.location_id = 1 
@@ -244,7 +246,7 @@ export const checkout = async (req, res, next) => {
       const [saleRes] = await conn.execute(
         `INSERT INTO sales 
          (invoice_number, customer_id, cashier_id, sale_date, subtotal, discount_amount, tax_amount, grand_total, payment_method, payment_status, amount_received, change_returned, notes)
-         VALUES (?, ?, ?, CURDATE(), ?, ?, ?, ?, 'PAID', ?, ?, ?)`,
+         VALUES (?, ?, ?, CURDATE(), ?, ?, ?, ?, ?, 'PAID', ?, ?, ?)`,
         [
           invoiceNumber,
           finalCustomerId,
@@ -253,7 +255,7 @@ export const checkout = async (req, res, next) => {
           parseFloat(discount_amount) || 0,
           parseFloat(tax_amount) || 0,
           grandTotalVal,
-          payment_method,
+          (payment_method || 'CASH').toUpperCase(),
           amountRecVal,
           changeVal,
           notes || null
@@ -312,8 +314,69 @@ export const checkout = async (req, res, next) => {
         `INSERT INTO payments 
          (sale_id, payment_type, payment_method, amount, reference_number, notes, processed_by)
          VALUES (?, 'SALE', ?, ?, ?, ?, ?)`,
-        [saleId, payment_method, grandTotalVal, payment_reference || null, 'POS sale settlement', req.user.id]
+        [saleId, (payment_method || 'CASH').toUpperCase(), grandTotalVal, payment_reference || null, 'POS sale settlement', req.user.id]
       );
+
+      // 5.1 Save Sale Amount to Accounts (Sales Account & Cash/Bank Accounts)
+      try {
+        let [salesAcc] = await conn.query(
+          "SELECT id FROM accounts WHERE name = 'Sales Account' OR account_type = 'INCOME' LIMIT 1"
+        );
+        let salesAccId = salesAcc && salesAcc.length > 0 ? salesAcc[0].id : null;
+        if (!salesAccId) {
+          const [newAcc] = await conn.execute(
+            "INSERT INTO accounts (name, account_type, balance, description) VALUES ('Sales Account', 'INCOME', 0, 'Revenue generated from POS sales')"
+          );
+          salesAccId = newAcc.insertId;
+        }
+
+        // Credit Sales Account balance
+        await conn.execute(
+          "UPDATE accounts SET balance = balance + ? WHERE id = ?",
+          [grandTotalVal, salesAccId]
+        );
+
+        // Record in account_transactions
+        await conn.execute(
+          `INSERT INTO account_transactions 
+           (account_id, type, amount, reference_type, reference_id, payment_method, description, transaction_date)
+           VALUES (?, 'CREDIT', ?, 'SALE', ?, ?, ?, CURDATE())`,
+          [salesAccId, grandTotalVal, saleId, (payment_method || 'CASH').toUpperCase(), `POS Invoice #${invoiceNumber}`]
+        );
+
+        // Debit Asset Account (Cash or Bank/UPI)
+        const isCash = (payment_method || 'CASH').toUpperCase() === 'CASH';
+        const assetAccName = isCash ? 'Cash Account' : 'Bank Account';
+        let [assetAcc] = await conn.query(
+          "SELECT id FROM accounts WHERE name = ? LIMIT 1",
+          [assetAccName]
+        );
+        let assetAccId = assetAcc && assetAcc.length > 0 ? assetAcc[0].id : null;
+        if (!assetAccId) {
+          const [newAsset] = await conn.execute(
+            "INSERT INTO accounts (name, account_type, balance, description) VALUES (?, 'ASSET', 0, ?)",
+            [assetAccName, `${assetAccName} for POS collections`]
+          );
+          assetAccId = newAsset.insertId;
+        }
+
+        const collectedAmount = Math.min(amountRecVal, grandTotalVal);
+        if (collectedAmount > 0) {
+          await conn.execute(
+            "UPDATE accounts SET balance = balance + ? WHERE id = ?",
+            [collectedAmount, assetAccId]
+          );
+
+          await conn.execute(
+            `INSERT INTO account_transactions 
+             (account_id, type, amount, reference_type, reference_id, payment_method, description, transaction_date)
+             VALUES (?, 'DEBIT', ?, 'SALE', ?, ?, ?, CURDATE())`,
+            [assetAccId, collectedAmount, saleId, (payment_method || 'CASH').toUpperCase(), `Payment for Invoice #${invoiceNumber}`]
+          );
+        }
+      } catch (accErr) {
+        console.warn('Accounting synchronization notice:', accErr.message);
+      }
 
       // 6. Audit log
       await createAuditLog({

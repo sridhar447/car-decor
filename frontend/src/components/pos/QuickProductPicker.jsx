@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Store, Tag } from 'lucide-react';
+import { Search, Plus, Store, Tag, Package } from 'lucide-react';
 import Modal from '../common/Modal';
 import api from '../../services/api';
 
@@ -68,21 +68,34 @@ export const QuickProductPicker = ({ isOpen, onClose, onSelectBarcode }) => {
               {items.map((item) => (
                 <div
                   key={item.unit_id}
-                  className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-blue-500/40 transition-all group"
+                  className="flex items-center justify-between p-3 rounded-2xl bg-slate-950 border border-slate-800 hover:border-blue-500/40 transition-all group gap-2.5"
                 >
-                  <div className="min-w-0 pr-2">
-                    <p className="text-xs font-bold text-white truncate group-hover:text-blue-300">
-                      {item.product_name}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="font-mono text-[10px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
-                        {item.barcode}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-mono">{item.sku}</span>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.product_name}
+                        className="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-900 flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center flex-shrink-0 text-slate-500">
+                        <Package className="w-6 h-6 text-slate-600" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-white truncate group-hover:text-blue-300">
+                        {item.product_name}
+                      </p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="font-mono text-[10px] text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
+                          {item.barcode}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-mono truncate">{item.sku}</span>
+                      </div>
+                      <p className="text-xs font-mono font-bold text-white mt-1">
+                        ₹{parseFloat(item.selling_price || 0).toFixed(2)}
+                      </p>
                     </div>
-                    <p className="text-xs font-mono font-bold text-white mt-1.5">
-                      ₹{parseFloat(item.selling_price || 0).toFixed(2)}
-                    </p>
                   </div>
                   <button
                     type="button"

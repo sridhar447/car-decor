@@ -143,7 +143,8 @@ export const createProduct = async (req, res, next) => {
       tax_percent,
       discount_percent,
       reorder_level,
-      status
+      status,
+      image_url
     } = req.body;
 
     if (!sku || !name || selling_price === undefined) {
@@ -166,8 +167,8 @@ export const createProduct = async (req, res, next) => {
 
     const result = await query(
       `INSERT INTO products 
-       (sku, name, category_id, brand_id, description, size, color, purchase_price, selling_price, tax_percent, discount_percent, reorder_level, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (sku, name, category_id, brand_id, description, size, color, purchase_price, selling_price, tax_percent, discount_percent, reorder_level, status, image_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         sku.trim().toUpperCase(),
         name.trim(),
@@ -181,7 +182,8 @@ export const createProduct = async (req, res, next) => {
         parseFloat(tax_percent) || 0.00,
         parseFloat(discount_percent) || 0.00,
         parseInt(reorder_level, 10) || 5,
-        status || 'ACTIVE'
+        status || 'ACTIVE',
+        image_url || null
       ]
     );
 
@@ -231,7 +233,8 @@ export const updateProduct = async (req, res, next) => {
       tax_percent,
       discount_percent,
       reorder_level,
-      status
+      status,
+      image_url
     } = req.body;
 
     // Check SKU uniqueness if changing SKU
@@ -249,7 +252,8 @@ export const updateProduct = async (req, res, next) => {
     await query(
       `UPDATE products SET 
        sku = ?, name = ?, category_id = ?, brand_id = ?, description = ?, size = ?, color = ?,
-       purchase_price = ?, selling_price = ?, tax_percent = ?, discount_percent = ?, reorder_level = ?, status = ?
+       purchase_price = ?, selling_price = ?, tax_percent = ?, discount_percent = ?, reorder_level = ?, status = ?,
+       image_url = ?
        WHERE id = ?`,
       [
         sku ? sku.trim().toUpperCase() : oldProduct.sku,
@@ -265,6 +269,7 @@ export const updateProduct = async (req, res, next) => {
         discount_percent !== undefined ? parseFloat(discount_percent) : oldProduct.discount_percent,
         reorder_level !== undefined ? parseInt(reorder_level, 10) : oldProduct.reorder_level,
         status || oldProduct.status,
+        image_url !== undefined ? image_url : oldProduct.image_url,
         id
       ]
     );

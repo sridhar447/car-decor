@@ -210,7 +210,7 @@ export const PaymentModal = ({
             className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-bold shadow-xl shadow-blue-600/30 border border-blue-400/30 transition-all active:scale-95"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{loading ? 'Processing Transaction...' : `Complete Sale (₹${grandTotal.toFixed(2)})`}</span>
+            <span>{loading ? 'Processing Transaction...' : `Save Bill & Print (₹${grandTotal.toFixed(2)})`}</span>
           </button>
         </div>
       </div>

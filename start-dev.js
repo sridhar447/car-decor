@@ -1,4 +1,4 @@
-import { spawn } from 'child_process';
+import { spawn, execSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -21,9 +21,21 @@ const frontend = spawn('npm', ['run', 'dev'], {
   stdio: 'inherit'
 });
 
-process.on('SIGINT', () => {
-  console.log('\n🛑 Stopping Showroom ERP servers...');
-  backend.kill();
-  frontend.kill();
+const cleanup = () => {
+  console.log('\n🛑 Stopping Showroom ERP servers cleanly...');
+  if (process.platform === 'win32') {
+    try {
+      if (backend.pid) execSync(`taskkill /pid ${backend.pid} /T /F`, { stdio: 'ignore' });
+    } catch (e) {}
+    try {
+      if (frontend.pid) execSync(`taskkill /pid ${frontend.pid} /T /F`, { stdio: 'ignore' });
+    } catch (e) {}
+  } else {
+    try { backend.kill(); } catch (e) {}
+    try { frontend.kill(); } catch (e) {}
+  }
   process.exit();
-});
+};
+
+process.on('SIGINT', cleanup);
+process.on('SIGTERM', cleanup);

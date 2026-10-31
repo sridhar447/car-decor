@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   `discount_percent` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
   `reorder_level` INT NOT NULL DEFAULT 5,
   `status` ENUM('ACTIVE', 'INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  `image_url` MEDIUMTEXT DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON DELETE SET NULL,
@@ -392,6 +393,34 @@ CREATE TABLE IF NOT EXISTS `settings` (
   `key_name` VARCHAR(100) PRIMARY KEY,
   `key_value` TEXT NOT NULL,
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 24. Chart of Accounts
+CREATE TABLE IF NOT EXISTS `accounts` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(100) NOT NULL UNIQUE,
+  `account_type` ENUM('INCOME', 'EXPENSE', 'ASSET', 'LIABILITY') NOT NULL DEFAULT 'INCOME',
+  `balance` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+  `description` TEXT DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 25. Account Transactions (General Ledger)
+CREATE TABLE IF NOT EXISTS `account_transactions` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `account_id` INT NOT NULL,
+  `type` ENUM('CREDIT', 'DEBIT') NOT NULL,
+  `amount` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+  `reference_type` VARCHAR(50) DEFAULT NULL,
+  `reference_id` INT DEFAULT NULL,
+  `payment_method` VARCHAR(30) DEFAULT NULL,
+  `description` TEXT DEFAULT NULL,
+  `transaction_date` DATE NOT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON DELETE CASCADE,
+  INDEX `idx_acc_txn_date` (`transaction_date`),
+  INDEX `idx_acc_txn_account` (`account_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 1;

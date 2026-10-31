@@ -176,6 +176,26 @@ export const Settings = () => {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                Default Bill Print Size (Printer Machine)
+              </label>
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-white">
+                <Receipt className="w-4 h-4 text-blue-400" />
+                <span>80mm Thermal Receipt (Standard Machine Roll - No size prompts)</span>
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                Auto-Print on Bill Save
+              </label>
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-emerald-400">
+                <span>Enabled (Directly prints on receipt roll when bill is saved)</span>
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Invoice Receipt Footer Note</label>
             <textarea

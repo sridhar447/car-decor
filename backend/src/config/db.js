@@ -157,6 +157,7 @@ const initSqliteDatabase = async () => {
       discount_percent REAL NOT NULL DEFAULT 0.00,
       reorder_level INTEGER NOT NULL DEFAULT 5,
       status TEXT NOT NULL DEFAULT 'ACTIVE',
+      image_url TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
@@ -437,7 +438,38 @@ const initSqliteDatabase = async () => {
       key_value TEXT NOT NULL,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      account_type TEXT NOT NULL DEFAULT 'INCOME',
+      balance REAL NOT NULL DEFAULT 0.00,
+      description TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS account_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      amount REAL NOT NULL DEFAULT 0.00,
+      reference_type TEXT,
+      reference_id INTEGER,
+      payment_method TEXT,
+      description TEXT,
+      transaction_date DATE NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+    );
   `);
+
+  // Safe incremental migrations for existing databases
+  try {
+    sqliteDb.exec("ALTER TABLE products ADD COLUMN image_url TEXT");
+  } catch (migErr) {
+    // Column already exists
+  }
 
   // Seed default data if empty
   const userCount = sqliteDb.prepare('SELECT COUNT(*) as count FROM users').get();

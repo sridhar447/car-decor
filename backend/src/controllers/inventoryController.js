@@ -7,7 +7,7 @@ export const getShowroomStock = async (req, res, next) => {
 
     let sql = `
       SELECT u.id as unit_id, u.barcode, u.sku, u.status, u.purchase_price, u.selling_price, u.created_at,
-             p.id as product_id, p.name as product_name, p.size, p.color, p.reorder_level,
+             p.id as product_id, p.name as product_name, p.size, p.color, p.reorder_level, p.image_url,
              c.name as category_name, b.name as brand_name
       FROM product_units u
       JOIN products p ON u.product_id = p.id
@@ -72,7 +72,7 @@ export const getWarehouseStock = async (req, res, next) => {
 
     let sql = `
       SELECT u.id as unit_id, u.barcode, u.sku, u.status, u.purchase_price, u.selling_price, u.created_at,
-             p.id as product_id, p.name as product_name, p.size, p.color,
+             p.id as product_id, p.name as product_name, p.size, p.color, p.image_url,
              c.name as category_name, b.name as brand_name,
              pur.purchase_number, pur.purchase_date,
              s.name as supplier_name

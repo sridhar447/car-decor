@@ -1,0 +1,81 @@
+services:
+  # ---------------------------------------------
+  # 1. MySQL Database Service
+  # ---------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: showroom_erp_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: showroom_erp
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -proot || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - showroom_net
+
+  # ---------------------------------------------
+  # 2. Express Backend API Service
+  # ---------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: showroom_erp_backend
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: showroom_erp
+      DB_USER: root
+      DB_PASSWORD: root
+      JWT_SECRET: showroom_erp_jwt_super_secret_key_2026_production_ready
+      JWT_EXPIRES_IN: 7d
+      SHOWROOM_NAME: VIP CAR DECOR
+      BARCODE_PREFIX: SH-
+      INVOICE_PREFIX: INV-2026-
+      PURCHASE_PREFIX: PUR-2026-
+      TRANSFER_PREFIX: TRF-2026-
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - showroom_net
+
+  # ---------------------------------------------
+  # 3. React Frontend Service (Nginx)
+  # ---------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: showroom_erp_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - showroom_net
+
+networks:
+  showroom_net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

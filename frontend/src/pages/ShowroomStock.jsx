@@ -7,7 +7,8 @@ import {
   Printer,
   AlertTriangle,
   CheckCircle2,
-  Eye
+  Eye,
+  Package
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Badge from '../components/common/Badge';
@@ -152,10 +153,25 @@ export const ShowroomStock = () => {
               ) : (
                 units.map((u) => (
                   <tr key={u.unit_id} className="hover:bg-slate-900/60 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-blue-400">
+                    <td className="py-2.5 px-4 font-mono font-bold text-blue-400">
                       {u.barcode}
                     </td>
-                    <td className="py-3 px-4 font-bold text-white">{u.product_name}</td>
+                    <td className="py-2.5 px-4">
+                      <div className="flex items-center gap-2.5">
+                        {u.image_url ? (
+                          <img
+                            src={u.image_url}
+                            alt={u.product_name}
+                            className="w-9 h-9 rounded-lg object-cover border border-slate-700 bg-slate-900 flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center flex-shrink-0 text-slate-500">
+                            <Package className="w-4 h-4 text-slate-600" />
+                          </div>
+                        )}
+                        <span className="font-bold text-white text-xs">{u.product_name}</span>
+                      </div>
+                    </td>
                     <td className="py-3 px-4 text-slate-400 font-mono">
                       {u.sku}
                       {(u.size || u.color) && <span className="text-[10px] text-slate-500 ml-1">({u.size} / {u.color})</span>}

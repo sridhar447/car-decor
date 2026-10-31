@@ -10,7 +10,10 @@ import {
   CheckCircle,
   AlertTriangle,
   Store,
-  Warehouse
+  Warehouse,
+  Upload,
+  Image,
+  X
 } from 'lucide-react';
 import Modal from '../components/common/Modal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
@@ -53,7 +56,8 @@ export const Products = () => {
     tax_percent: 12,
     discount_percent: 0,
     reorder_level: 5,
-    status: 'ACTIVE'
+    status: 'ACTIVE',
+    image_url: ''
   });
 
   useEffect(() => {
@@ -104,7 +108,8 @@ export const Products = () => {
       tax_percent: 12,
       discount_percent: 0,
       reorder_level: 5,
-      status: 'ACTIVE'
+      status: 'ACTIVE',
+      image_url: ''
     });
     setIsCreateModalOpen(true);
   };
@@ -124,9 +129,48 @@ export const Products = () => {
       tax_percent: prod.tax_percent,
       discount_percent: prod.discount_percent,
       reorder_level: prod.reorder_level,
-      status: prod.status
+      status: prod.status,
+      image_url: prod.image_url || ''
     });
     setIsEditModalOpen(true);
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      error('Please select an image file (PNG, JPG, JPEG, WEBP).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxDim = 600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        setFormData((prev) => ({ ...prev, image_url: compressedDataUrl }));
+        success('Product photo loaded.');
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleViewUnits = async (prod) => {
@@ -264,13 +308,28 @@ export const Products = () => {
                   <tr key={p.id} className="hover:bg-slate-900/60 transition-colors">
                     <td className="py-3 px-4 font-mono font-bold text-blue-400">{p.sku}</td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-white text-xs">{p.name}</div>
-                      {(p.size || p.color) && (
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          {p.size && <span>Size: {p.size} </span>}
-                          {p.color && <span>Color: {p.color}</span>}
+                      <div className="flex items-center gap-3">
+                        {p.image_url ? (
+                          <img
+                            src={p.image_url}
+                            alt={p.name}
+                            className="w-10 h-10 rounded-xl object-cover border border-slate-700 bg-slate-900 flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center flex-shrink-0 text-slate-500">
+                            <Package className="w-5 h-5 text-slate-500" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-bold text-white text-xs truncate">{p.name}</div>
+                          {(p.size || p.color) && (
+                            <div className="text-[10px] text-slate-400 mt-0.5">
+                              {p.size && <span>Size: {p.size} </span>}
+                              {p.color && <span>Color: {p.color}</span>}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="text-slate-300 font-semibold">{p.category_name || '-'}</div>
@@ -345,6 +404,61 @@ export const Products = () => {
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSaveProduct} className="space-y-4">
+          {/* Product Photo Upload Section */}
+          <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col sm:flex-row items-center gap-4">
+            <div className="relative w-20 h-20 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0 group">
+              {formData.image_url ? (
+                <>
+                  <img
+                    src={formData.image_url}
+                    alt="Product preview"
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, image_url: '' })}
+                    className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    title="Remove Photo"
+                  >
+                    <X className="w-5 h-5 text-red-400" />
+                  </button>
+                </>
+              ) : (
+                <Image className="w-8 h-8 text-slate-600" />
+              )}
+            </div>
+
+            <div className="flex-1 w-full space-y-1.5 text-center sm:text-left">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
+                Product Photo (For Showroom & Billing Identification)
+              </label>
+              <p className="text-[11px] text-slate-500">
+                Upload image to visually identify this item during billing & stock searches. (Receipt prints will remain text-only without image).
+              </p>
+              <div className="flex items-center justify-center sm:justify-start gap-2 pt-1">
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 hover:text-white border border-slate-700 text-xs font-semibold transition-all">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{formData.image_url ? 'Change Photo' : 'Upload Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                </label>
+                {formData.image_url && (
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, image_url: '' })}
+                    className="px-2.5 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-medium border border-red-500/20"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">SKU / Item Code *</label>
