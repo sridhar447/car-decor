@@ -1,0 +1,122 @@
+pipeline {
+    agent any
+
+    tools {
+        nodejs 'NodeJS-20' // Configure in Jenkins: Manage Jenkins -> Tools -> NodeJS
+    }
+
+    environment {
+        SONAR_SCANNER_HOME = tool 'SonarScanner' // Configure in Jenkins: Manage Jenkins -> Tools -> SonarQube Scanner
+        APP_NAME           = 'car-decor-showroom-erp'
+        IMAGE_TAG          = "${env.BUILD_NUMBER}"
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Gitleaks Secret Scan') {
+            steps {
+                script {
+                    // Option A: Using Gitleaks installed on the Jenkins agent
+                    sh '''
+                        gitleaks git . \
+                          --config .gitleaks.toml \
+                          --report-format json \
+                          --report-path gitleaks-report.json \
+                          --redact \
+                          --verbose \
+                          --exit-code 1
+                    '''
+
+                    /* Option B (if Gitleaks is not installed on agent, use Docker):
+                    sh '''
+                        docker run --rm -v "${WORKSPACE}:/repo" zricethezav/gitleaks:latest \
+                          git /repo \
+                          --config /repo/.gitleaks.toml \
+                          --report-format json \
+                          --report-path /repo/gitleaks-report.json \
+                          --redact \
+                          --exit-code 1
+                    '''
+                    */
+                }
+            }
+        }
+
+        stage('Install & Build') {
+            parallel {
+                stage('Backend Dependencies') {
+                    steps {
+                        dir('backend') {
+                            sh 'npm ci'
+                            sh 'node --check src/server.js'
+                        }
+                    }
+                }
+                stage('Frontend Build') {
+                    steps {
+                        dir('frontend') {
+                            sh 'npm ci'
+                            sh 'npm run build'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('SonarQube SAST') {
+            steps {
+                // 'SonarQube' must match the server name in Manage Jenkins -> System -> SonarQube servers
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        "${SONAR_SCANNER_HOME}/bin/sonar-scanner" \
+                          -Dsonar.projectKey=car-decor-showroom-erp \
+                          -Dsonar.sources=backend/src,frontend/src \
+                          -Dsonar.exclusions="**/node_modules/**,**/dist/**,**/build/**,**/*.min.js,**/*.sqlite,**/*.db"
+                    '''
+                }
+            }
+        }
+
+        stage('SonarQube Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh "docker build -t ${APP_NAME}-backend:${IMAGE_TAG} -f Dockerfile ./backend"
+                sh "docker build -t ${APP_NAME}-frontend:${IMAGE_TAG} -f frontend/Dockerfile ./frontend"
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
+            cleanWs()
+        }
+        success {
+            echo "Pipeline succeeded for ${APP_NAME} #${env.BUILD_NUMBER}"
+        }
+        failure {
+            echo "Pipeline failed! Check Gitleaks report or SonarQube Quality Gate."
+        }
+    }
+}

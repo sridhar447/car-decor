@@ -1,0 +1,14 @@
+title = "Gitleaks configuration for Car Decor Showroom ERP"
+
+[extend]
+# Inherit all built-in Gitleaks secret detection rules
+useDefault = true
+
+[allowlist]
+description = "Ignore third-party dependencies and build artifacts"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)build/''',
+  '''package-lock\.json$''',
+]
